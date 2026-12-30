@@ -74,6 +74,8 @@ cellclash scan shapes/first.gds shapes/second.gds -o inspection
 
 The top cells use different instance counts. With gdsfactory 9.51.0 and KLayout 0.30.14 the shared circle and rectangle both returned `same_records`.
 
+In a fresh process run `python examples/assemble_pair.py shapes` to place the second layout twice. This [two-file example](examples/assemble_pair.py) reads each file once with `register_cells=False` and keeps kfactory's merge check enabled. On kfactory 3.0.4, reading the second file again can still produce a pin metadata conflict. The example checks the two shared definitions before assembly, then reopens the output and checks all eight shared-name pairs across the three files. Use this script only with the generated shapes. The CLI itself never writes a layout.
+
 ## Scope
 
 - Start with trusted, valid GDSII/OASIS streams. Matching is case-sensitive across all cell definitions visible after reading, including unreferenced cells. The tool cannot recover distinctions already lost during export or parsing.
