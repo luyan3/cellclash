@@ -134,7 +134,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:white;padding:16px}
 cellclash scan die.gds reticle.oas -o review</pre>
 <p>Open <code>review/index.html</code> in a browser. The JSON and HTML include cell names, coordinates, selected label text and geometry previews. Keep reports private for sensitive layouts.</p>
 <p>The CLI reads each file separately. It compares shared cell names on a common database grid, including child instances. Polygon coverage excludes text. Cell records can differ even when XOR is empty. Different units, non-orthogonal placements and excessive expansion are left unresolved. See the <a href="https://github.com/luyan3/cellclash#scope">scope and limits</a> before assembly.</p>
-<p>To reproduce the example run <code>cellclash demo -o example</code>. The demo creates fresh synthetic files and reads them back through KLayout.</p>
+<p id="demo-command">To reproduce the example run <code>cellclash demo -o example</code>. The demo creates fresh synthetic files and reads them back through KLayout.</p>
 </details>
 <noscript>Enable JavaScript to inspect the interactive drawing, or open report.json.</noscript>
 <script id="data" type="application/json">__CELLCLASH_REPORT__</script>
@@ -142,11 +142,13 @@ cellclash scan die.gds reticle.oas -o review</pre>
 "use strict";
 const $ = selector => document.querySelector(selector);
 const report = JSON.parse($("#data").textContent);
+const ringExample = report.synthetic && report.example === "gdsfactory-rings";
 const labels = {
   mask_changed:"Geometry differs", records_changed:"Records differ",
   unresolved:"Unresolved", same_records:"Records match"
 };
 const sampleNotes = {
+  RING_ROW:"Only the middle ring changes. Its coupling gap is 180 nm in A and 220 nm in B. Choose XOR to isolate the change, then zoom to 4×. With SkipNewCell, whichever row loads first supplies the geometry for both dies.",
   COUPLER:"The coupling gap changes from 180 to 220 nm. The ring stays fixed while the bus moves down by 40 nm. Try XOR, then zoom to 12× to see both narrow strips.",
   COUPLER_ARRAY:"Three copies of COUPLER inherit the same bus shift. The array placement itself is unchanged.",
   FIBRE_PORT:"The waveguide is identical. The text on layer 68/0 changes from IN to OUT. A polygon XOR alone misses that distinction.",
@@ -302,6 +304,16 @@ function filter(){
   select(total?Number($("#choices").firstChild.value):-1);
 }
 $("#tag").textContent=report.synthetic?"Synthetic example":"Local report";
+if(ringExample){
+  document.title="CellClash • GDSFactory ring rows";
+  $("#tag").textContent="GDSFactory example";
+  const source=$("nav a:first-child");
+  source.href="https://github.com/luyan3/cellclash#two-dies-one-ring-row";
+  source.textContent="Reproduce the two reads";
+  $("#demo-command").textContent="For this example, install the versions listed in the linked README and run python examples/ring_row.py rings from the checkout.";
+} else if(!report.synthetic){
+  $("#demo-command").hidden=true;
+}
 $("#engine").textContent="KLayout "+report.klayout+"   /   "+report.files.length+" files";
 tools.forEach((tool,i)=>{
   tool.onclick=()=>{

@@ -1,6 +1,6 @@
 # CellClash
 
-[Inspect the interactive example](https://luyan3.github.io/cellclash/) · [中文说明](#中文说明)
+[Inspect the interactive example](https://luyan3.github.io/cellclash/) · [GDSFactory ring rows](https://luyan3.github.io/cellclash/rings/) · [中文说明](#中文说明)
 
 Two teams send you layouts with a cell named `COUPLER`. One has a 180 nm gap, the other 220 nm. A second shared name, `FIBRE_PORT`, covers exactly the same area in both files, but its label changes from `IN` to `OUT`.
 
@@ -76,6 +76,26 @@ The top cells use different instance counts. With gdsfactory 9.51.0 and KLayout 
 
 In a fresh process run `python examples/assemble_pair.py shapes` to place the second layout twice. This [two-file example](examples/assemble_pair.py) reads each file once with `register_cells=False` and keeps kfactory's merge check enabled. On kfactory 3.0.4, reading the second file again can still produce a pin metadata conflict. The example checks the two shared definitions before assembly, then reopens the output and checks all eight shared-name pairs across the three files. Use this script only with the generated shapes. The CLI itself never writes a layout.
 
+## Two dies, one ring row
+
+In the [interactive report](https://luyan3.github.io/cellclash/rings/), choose **XOR** on `RING_ROW`. The outer rings disappear. Only the middle ring has a different coupling gap, 180 nm in A and 220 nm in B.
+
+The two synthetic GDS files have distinct top cells, `DIE_180` and `DIE_220`. Each references a user-named cell called `RING_ROW`. Seven other shared names match. KLayout's `SkipNewCell` keeps the first row it encounters, so the second die inherits a different ring. Reversing the order switches the affected die.
+
+| Read order | DIE_180 XOR vs original | DIE_220 XOR vs original |
+| --- | ---: | ---: |
+| A, then B | 0 µm² | 2.23992 µm² |
+| B, then A | 2.23992 µm² | 0 µm² |
+
+These are polygon differences on layer 1/0 at 1 nm DBU. To reproduce both reads, run the [example](examples/ring_row.py) as a separate process in a fresh Python 3.12 environment from the checkout.
+
+```sh
+python -m pip install . gdsfactory==9.51.0 kfactory==3.0.4 klayout==0.30.14
+python examples/ring_row.py rings
+```
+
+Open `rings/index.html`. The script clears the GDSFactory cache between the two exports and runs its control merges in separate in-memory layouts. For a parameter sweep, give the row a name that reflects its settings or let a parameterized `@gf.cell` generate one. Inspect shared definitions before relying on a name-based import policy.
+
 ## Scope
 
 - Start with trusted, valid GDSII/OASIS streams. Matching is case-sensitive across all cell definitions visible after reading, including unreferenced cells. The tool cannot recover distinctions already lost during export or parsing.
@@ -93,6 +113,8 @@ python -m pytest
 ```
 
 ## 中文说明
+
+[GDSFactory 微环阵列示例](https://luyan3.github.io/cellclash/rings/)里，两份 GDS 用不同的顶层名称，却共用名为 `RING_ROW` 的子单元。中间微环的耦合间隙分别为 180 nm 和 220 nm。选择 **XOR** 和 **4×** 可定位差异。用 `SkipNewCell` 合并时，两个芯片都会采用先读入的那一行。可按[复现步骤](#two-dies-one-ring-row)生成两份版图，再交换读取顺序验证。
 
 合并不同来源的 GDSII 或 OASIS 文件前，可以先检查同名子单元。程序用 KLayout 分别读取每份版图，逐层比较图形覆盖范围，同时检查标签、引用关系和子单元变动。输入文件保持原样。
 
