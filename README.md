@@ -94,7 +94,9 @@ python -m pip install . gdsfactory==9.51.0 kfactory==3.0.4 klayout==0.30.14
 python examples/ring_row.py rings
 ```
 
-Open `rings/index.html`. The script clears the GDSFactory cache between the two exports and runs its control merges in separate in-memory layouts. For a parameter sweep, give the row a name that reflects its settings or let a parameterized `@gf.cell` generate one. Inspect shared definitions before relying on a name-based import policy.
+Open `rings/index.html` for the collision. In `rings/unique/` the script repeats both reads after naming the two rows `RING_ROW_180` and `RING_ROW_220`. Both dies now have empty XOR against their own inputs in either read order. The other seven shared definitions still match.
+
+The script clears the GDSFactory cache between exports and runs its control merges in separate in-memory layouts. For a parameter sweep, give the row a name that reflects every relevant setting or let a parameterized `@gf.cell` generate one. Inspect shared definitions before relying on a name-based import policy.
 
 ## Scope
 
@@ -114,7 +116,7 @@ python -m pytest
 
 ## 中文说明
 
-[GDSFactory 微环阵列示例](https://luyan3.github.io/cellclash/rings/)里，两份 GDS 用不同的顶层名称，却共用名为 `RING_ROW` 的子单元。中间微环的耦合间隙分别为 180 nm 和 220 nm。选择 **XOR** 和 **4×** 可定位差异。用 `SkipNewCell` 合并时，两个芯片都会采用先读入的那一行。可按[复现步骤](#two-dies-one-ring-row)生成两份版图，再交换读取顺序验证。
+[GDSFactory 微环阵列示例](https://luyan3.github.io/cellclash/rings/)里，两份 GDS 用不同的顶层名称，却共用名为 `RING_ROW` 的子单元。中间微环的耦合间隙分别为 180 nm 和 220 nm。选择 **XOR** 和 **4×** 可定位差异。用 `SkipNewCell` 合并时，两个芯片都会采用先读入的那一行。按[复现步骤](#two-dies-one-ring-row)运行脚本后，`rings/unique/` 中还有一组对照。名称分别改为 `RING_ROW_180` 和 `RING_ROW_220` 后，两种读取顺序下的版图都与原始图形重合。
 
 合并不同来源的 GDSII 或 OASIS 文件前，可以先检查同名子单元。程序用 KLayout 分别读取每份版图，逐层比较图形覆盖范围，同时检查标签、引用关系和子单元变动。输入文件保持原样。
 
